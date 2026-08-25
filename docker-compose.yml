@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # Backend Python + FastAPI
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: grua-5g-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PORT=8000
+    volumes:
+      - ./backend:/app
+      - ./backend/grua-5g.db:/app/grua-5g.db
+    command: python app/main.py
+    restart: unless-stopped
+    networks:
+      - grua-5g-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Frontend React + Vite
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: grua-5g-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000/ws/control
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+    command: npm run dev
+    restart: unless-stopped
+    networks:
+      - grua-5g-network
+    depends_on:
+      - backend
+
+  # Nginx (opcional) - reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: grua-5g-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - grua-5g-network
+    restart: unless-stopped
+
+networks:
+  grua-5g-network:
+    driver: bridge
+
+volumes:
+  db-data:
+    driver: local
