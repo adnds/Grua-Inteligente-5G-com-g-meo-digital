@@ -5,6 +5,8 @@ Gera insights e recomendações baseadas em análise de dados em tempo real
 
 from typing import List, Dict
 from datetime import datetime
+import math
+import random
 
 from app.models.schemas import SensorData, Recommendation
 
@@ -36,7 +38,50 @@ class AIAnalytics:
         recommendations = []
         alerts = []
         
-        # ===== Análise de Segurança =====
+        # ===== Análise de Segurança (Lógica Lanxess) =====
+        
+        # 1. Calcula o raio de operação assumindo o centro da grua em (50, 50)
+        raio_operacao = math.sqrt((sensor_data.position_x - 50)**2 + (sensor_data.position_y - 50)**2)
+        
+        # 2. Monitoramento da Rede de Içamento (Limite Fixo: 2.5 t)
+        if sensor_data.weight > 2500:
+            alerts.append({
+                "type": "ERRO",
+                "severity": "CRÍTICO",
+                "title": "SOBRECARGA NA REDE",
+                "message": f"Massa de {sensor_data.weight:.0f} kg excede o limite da rede de 2500 kg.",
+            })
+
+        # 3. Monitoramento da Capacidade Dinâmica da Grua por Raio
+        limite_grua = 10000.0  # 10t próximo ao centro
+        if raio_operacao > 20:
+            limite_grua = 2500.0   # 2.5t na extremidade
+        elif raio_operacao > 10:
+            limite_grua = 5000.0   # 5t na área intermediária
+
+        if sensor_data.weight > limite_grua:
+            alerts.append({
+                "type": "ERRO",
+                "severity": "CRÍTICO",
+                "title": "RISCO ESTRUTURAL (RAIO)",
+                "message": f"Carga ({sensor_data.weight:.0f} kg) excede limite de {limite_grua:.0f} kg para o raio de {raio_operacao:.1f}m.",
+            })
+            
+            recommendations.append(Recommendation(
+                category="safety",
+                title="Recuar braço da Grua",
+                description=f"Raio muito longo para a carga atual. Recue para a zona de capacidade segura.",
+                confidence=0.98,
+            ))
+
+        # 4. Visão Computacional via 5G (Detecção de Pessoas)
+        if random.random() < 0.02:  # 2% de chance de simular uma detecção
+            alerts.append({
+                "type": "PARADA_EMERGENCIA",
+                "severity": "FATAL",
+                "title": "PESSOA NA ZONA DE RISCO",
+                "message": "Visão computacional (5G) detectou humano sob carga suspensa. Intertravamento ativado.",
+            })
         
         # Balanço excessivo
         if abs(sensor_data.sway_angle) > 8:
@@ -70,15 +115,6 @@ class AIAnalytics:
                 description="Temperatura acima do recomendado. Permita dissipação antes de continuar.",
                 confidence=0.85,
             ))
-        
-        # Sobrecarga
-        if sensor_data.weight > 1100:
-            alerts.append({
-                "type": "ERRO",
-                "severity": "CRÍTICO",
-                "title": "SOBRECARGA DETECTADA",
-                "message": f"Peso: {sensor_data.weight:.0f} kg (capacidade: 1000 kg)",
-            })
         
         # Vibração excessiva
         if sensor_data.vibration > 0.8:

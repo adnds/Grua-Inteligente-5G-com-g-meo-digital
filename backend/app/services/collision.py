@@ -10,8 +10,14 @@ from typing import Dict, Tuple
 class CollisionDetector:
     """Detecta e avalia riscos de colisão"""
     
-    # Definições de zonas da fábrica (em metros)
-    REACTOR_POSITION = {"x": 75, "y": 50, "radius": 8}
+    # 28 Reatores dispostos radialmente (Lanxess)
+    REACTORS = []
+    for i in range(28):
+        angle = math.radians(i * (360/28))
+        rx = 50 + 15 * math.cos(angle)
+        ry = 50 + 15 * math.sin(angle)
+        REACTORS.append({"name": f"Reator R{i+1:02d}", "x": rx, "y": ry, "radius": 2})
+        
     STRUCTURE_ZONES = [
         {"name": "Coluna A", "x": 20, "y": 30, "radius": 2},
         {"name": "Coluna B", "x": 80, "y": 30, "radius": 2},
@@ -54,19 +60,24 @@ class CollisionDetector:
         closest_obstacle = "Nenhum"
         collision_risk = 0.0
         
-        # ===== Verifica proximidade do reator =====
-        reactor_distance = self._distance_to_point(
-            actual_load_x, load_y, load_z,
-            self.REACTOR_POSITION["x"],
-            self.REACTOR_POSITION["y"],
-            0,  # Reator está no chão
-        )
-        
-        reactor_clearance = reactor_distance - self.REACTOR_POSITION["radius"]
-        
-        if reactor_clearance < min_distance:
-            min_distance = max(0, reactor_clearance)
-            closest_obstacle = "Reator Químico"
+        # ===== Verifica proximidade dos 28 Reatores (Lanxess) =====
+        reactor_distance = float('inf')
+        for reactor in self.REACTORS:
+            dist = self._distance_to_point(
+                actual_load_x, load_y, load_z,
+                reactor["x"],
+                reactor["y"],
+                0,  # Reator está no chão
+            )
+            
+            clearance = dist - reactor["radius"]
+            
+            if clearance < min_distance:
+                min_distance = max(0, clearance)
+                closest_obstacle = reactor["name"]
+            
+            if dist < reactor_distance:
+                reactor_distance = dist
         
         # ===== Verifica proximidade de estruturas =====
         for structure in self.STRUCTURE_ZONES:
@@ -186,7 +197,7 @@ class CollisionDetector:
     def get_danger_zones(self) -> Dict:
         """Retorna definições de zonas de perigo para frontend"""
         return {
-            "reactor": self.REACTOR_POSITION,
+            "reactors": self.REACTORS,
             "structures": self.STRUCTURE_ZONES,
             "safe_zone": self.SAFE_ZONE,
             "bounds": {

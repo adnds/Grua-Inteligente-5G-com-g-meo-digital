@@ -26,10 +26,13 @@ class SensorSimulator:
     
     def reset(self):
         """Reseta o simulador para estado inicial"""
-        self._weight = 850.0
+        # --- Lanxess: Densidade 500kg/m3 ---
+        self._volume = 1.7
+        self._weight = self._volume * 500.0
+        
         self._height = 0.5
-        self._position_x = 25.0
-        self._position_y = 15.0
+        self._position_x = 50.0  # Movido para o centro para cálculo do raio
+        self._position_y = 50.0
         self._speed = 0.0
         self._sway_angle = 0.0
         self._temperature = 28.0
@@ -148,8 +151,8 @@ class SensorSimulator:
         if self.demo_step == 0:
             # Inicialização
             self._height = 0.5
-            self._position_x = 25.0
-            self._position_y = 15.0
+            self._position_x = 50.0
+            self._position_y = 50.0
             self._speed = 0.0
             self._sway_angle = 0.0
             self._temperature = 28.0 + random.uniform(-1, 1)
@@ -173,7 +176,7 @@ class SensorSimulator:
         elif self.demo_step == 2:
             # Movimento horizontal (10 segundos)
             progress = min((elapsed - 10) / 10, 1.0)
-            self._position_x = 25.0 + (25 * progress)
+            self._position_x = 50.0 + (25 * progress)
             self._speed = 0.8
             self._sway_angle = 2.0 * math.sin(progress * math.pi * 2)
             self._vibration = 0.15 + (0.1 * random.random())
@@ -204,7 +207,7 @@ class SensorSimulator:
         elif self.demo_step == 5:
             # Continuando movimento (8 segundos)
             progress = min((elapsed - 30) / 8, 1.0)
-            self._position_x = 50.0 + (15 * progress)
+            self._position_x = 75.0 + (15 * progress)
             self._speed = 0.6
             self._sway_angle = 1.0 * math.sin(progress * math.pi)
             self._vibration = 0.12
@@ -216,7 +219,7 @@ class SensorSimulator:
         elif self.demo_step == 6:
             # Aproximação do destino (5 segundos)
             progress = min((elapsed - 38) / 5, 1.0)
-            self._position_x = 65.0 + (10 * progress)
+            self._position_x = 90.0 + (5 * progress)
             self._speed = 0.6 * (1 - progress)
             self._sway_angle = 0.0
             self._vibration = 0.1
@@ -276,10 +279,14 @@ class SensorSimulator:
     
     def _apply_natural_dynamics(self):
         """Simula dinâmica natural da carga"""
-        # Peso varia ligeiramente
+        # --- Lógica Lanxess (Aparas de Aço) ---
         if self.is_operating and not self.demo_mode:
-            self._weight += random.uniform(-2, 2)
-            self._weight = max(600, min(1200, self._weight))
+            # Volume em m³ variando levemente
+            self._volume += random.uniform(-0.2, 0.2)
+            self._volume = max(0.5, min(6.0, self._volume))
+            
+            # Densidade aparente 500 kg/m³
+            self._weight = self._volume * 500.0
         
         # Temperatura aumenta gradualmente
         if self._speed > 0:
